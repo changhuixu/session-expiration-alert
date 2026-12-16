@@ -1,6 +1,9 @@
 {
   "name": "session-expiration-alert",
   "version": "21.0.1",
+  "exports": {
+    ".": "./src/public-api.ts"
+  },
   "author": "Changhui Xu <changhuixu@hotmail.com>",
   "keywords": [
     "Angular",
@@ -20,9 +23,6 @@
   "peerDependencies": {
     "@angular/common": ">=21.0.0",
     "@angular/core": ">=21.0.0"
-  },
-  "dependencies": {
-    "tslib": "^2.3.0"
   },
   "sideEffects": false
 }

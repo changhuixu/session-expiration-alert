@@ -11,7 +11,7 @@ export const ConfigToken = new InjectionToken<SessionExpirationConfig>('config')
 
 export function provideSessionExpirationServices(
   interrupter: Type<SessionInterruptService>,
-  config?: SessionExpirationConfig
+  config?: SessionExpirationConfig,
 ): (Provider | EnvironmentProviders)[] {
   return [
     {

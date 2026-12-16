@@ -93,20 +93,24 @@
     "session-expiration-alert": {
       "projectType": "library",
       "root": "projects/session-expiration-alert",
-      "sourceRoot": "projects/session-expiration-alert/src",
+      "sourceRoot": "projects/session-expiration-alert",
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "configurations": {
             "production": {
               "tsConfig": "projects/session-expiration-alert/tsconfig.lib.prod.json"
             },
             "development": {
-              "tsConfig": "projects/session-expiration-alert/tsconfig.lib.json"
+              "compilationMode": "full"
             }
           },
-          "defaultConfiguration": "production"
+          "defaultConfiguration": "production",
+          "options": {
+            "tsConfig": "projects/session-expiration-alert/tsconfig.lib.json",
+            "outputPath": "dist/session-expiration-alert"
+          }
         }
       }
     }
