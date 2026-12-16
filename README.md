@@ -8,6 +8,13 @@
 
 An Angular module to time session expiration. When user session idle time reaches a threshold, then pop up a modal dialog to let user choose to continue session or log out the system. When user session is expired, timer will stop and an alert dialog will ask for actions. A http interceptor is registered, so that session timer will restart at every http request.
 
+**v22.x** Dependencies: Angular 22+. Standalone component.
+
+- Uses Angular 22's default Fetch HTTP backend instead of XHR. Fetch does not support upload progress reporting.
+- Uses a native modal dialog, which cannot be dismissed with Escape.
+- Invalid timeout and alert values are rejected. Fractional timeout seconds are rounded up.
+- The timer emits its initial remaining time on start or reset and runs only in the browser.
+
 **v21.x** Dependencies: Angular 21+. Standalone component.
 
 **v19.x** Dependencies: Angular 19+.
@@ -32,12 +39,17 @@ An Angular module to time session expiration. When user session idle time reache
 
 ## Usage
 
+Install the package:
+
+```shell
+npm install session-expiration-alert
+```
+
 In `app.config.ts`
 
 ```typescript
 export const appConfig: ApplicationConfig = {
   providers: [
-    ...// other providers
     provideSessionExpirationServices(AppSessionInterruptService),
   ],
 };
@@ -63,16 +75,19 @@ In `app.ts`
 In `app-session-interrupt.service.ts`, customize your interrupt service using your application's auth services or backend API calls.
 
 ```typescript
+import { Injectable } from '@angular/core';
+import { SessionInterruptService } from 'session-expiration-alert';
+
 @Injectable()
-export class AppSessionInterruptService extends SessionInterruptService {
-  constructor(private readonly httpClient: HttpClient) {
-    super();
-  }
+export class AppSessionInterruptService implements SessionInterruptService {
   continueSession() {
     console.log(`I issue an API request to server.`);
   }
   stopSession() {
     console.log(`I logout.`);
+  }
+  onExpire() {
+    console.log(`Session expired.`);
   }
 }
 ```
@@ -98,6 +113,7 @@ export const appConfig: ApplicationConfig = {
 ```
 
 The `appConfig` accepts a configuration with interface of `SessionExpirationConfig`, which is an optional input and has a default value of total minutes = 20 min.
+`totalMinutes` must be a positive finite number; fractional seconds are rounded up.
 
 ```html
 <session-expiration-alert [startTimer]="true" [alertAt]="2*60" />
@@ -106,3 +122,6 @@ The `appConfig` accepts a configuration with interface of `SessionExpirationConf
 [optional] `startTimer` indicates if the app needs to work on session expiration check or not. Default: true.
 
 [optional] `alertAt` indicates when the alert modal dialog should show up. The value means how many seconds left till session becomes expired. Default: 60 (seconds).
+It must be a non-negative finite number. If it is greater than the session duration, the alert opens when the timer starts.
+
+The countdown and dialog run in the browser, not during server-side rendering. The native modal dialog cannot be dismissed with Escape.

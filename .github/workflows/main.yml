@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies and build 🔧
         run: |
           npm ci
-          npm run build:lib
+          npm run test:lib
           npm run build:gh-pages
           cp ./dist/session-expiration-alert-demo/browser/index.html ./dist/session-expiration-alert-demo/browser/404.html
 

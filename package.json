@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "build:lib": "ng build session-expiration-alert",
+    "test:lib": "npm run build:lib && node --test tests/session-timer.test.mjs",
     "build:gh-pages": "ng build --base-href /session-expiration-alert/"
   },
   "prettier": {

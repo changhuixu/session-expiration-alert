@@ -1,15 +1,19 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
+  Injector,
   input,
   OnChanges,
   OnDestroy,
   OnInit,
+  PLATFORM_ID,
   signal,
   SimpleChanges,
+  viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { SEA_INTERRUPT_SERVICE } from '../services/session-interrupt.service';
@@ -21,39 +25,41 @@ import { SessionTimerService } from '../services/session-timer.service';
   styleUrls: ['./session-expiration-alert.css', './btn.css'],
   imports: [AsyncPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    '(document:keydown.tab)': 'handleTabKey($event)',
-    '(document:keydown.shift.tab)': 'handleShiftTabKey($event)',
-  },
 })
 export class SessionExpirationAlert implements OnInit, OnChanges, OnDestroy {
   /**
    * Should start the timer or not. Usually, you can set it to true if a user is authenticated.
    */
-  startTimer = input(true);
+  readonly startTimer = input(true);
 
   /**
    * Count down seconds.
    */
-  alertAt = input(60);
+  readonly alertAt = input(60);
 
-  showModal = signal(false);
-  expired = signal(false);
+  readonly showModal = signal(false);
+  readonly expired = signal(false);
   private sessionTimerSubscription?: Subscription;
-  private el = inject(ElementRef);
-  private sessionInterrupter = inject(SEA_INTERRUPT_SERVICE);
-  public sessionTimer = inject(SessionTimerService);
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly sessionInterrupter = inject(SEA_INTERRUPT_SERVICE);
+  public readonly sessionTimer = inject(SessionTimerService);
 
   ngOnInit() {
-    if (!this.sessionTimerSubscription && this.startTimer()) {
+    if (this.isBrowser && !this.sessionTimerSubscription && this.startTimer()) {
       this.trackSessionTime();
     }
-    document.body.appendChild(this.el.nativeElement);
   }
-  ngOnChanges(changes: SimpleChanges<{ startTimer: boolean }>): void {
+  ngOnChanges(changes: SimpleChanges<{ startTimer: boolean; alertAt: number }>): void {
+    if (changes.alertAt && (!Number.isFinite(this.alertAt()) || this.alertAt() < 0)) {
+      throw new RangeError('Session expiration alertAt must be a non-negative finite number.');
+    }
     if (changes.startTimer) {
       this.cleanUp();
-      if (changes.startTimer.currentValue) {
+      this.close();
+      if (this.isBrowser && changes.startTimer.currentValue) {
         this.trackSessionTime();
       }
     }
@@ -63,11 +69,12 @@ export class SessionExpirationAlert implements OnInit, OnChanges, OnDestroy {
     this.sessionTimer.startTimer();
     this.expired.set(false);
     this.sessionTimerSubscription = this.sessionTimer.remainSeconds$.subscribe((t) => {
-      if (t === this.alertAt()) {
+      if (t <= this.alertAt() && !this.showModal()) {
         this.open();
       }
       if (t === 0) {
         this.expired.set(true);
+        this.focusDialog();
         this.cleanUp();
         this.sessionInterrupter.onExpire();
       }
@@ -85,13 +92,30 @@ export class SessionExpirationAlert implements OnInit, OnChanges, OnDestroy {
   }
 
   open(): void {
+    if (!this.isBrowser || this.showModal()) {
+      return;
+    }
     this.showModal.set(true);
-    document.body.classList.add('sea-modal-open');
+    afterNextRender(() => {
+      if (this.showModal()) {
+        const dialog = this.dialog()?.nativeElement;
+        if (!dialog) {
+          throw new Error('Session expiration dialog was not rendered.');
+        }
+        dialog.showModal();
+      }
+    }, { injector: this.injector });
   }
 
   close(): void {
+    if (!this.isBrowser || !this.showModal()) {
+      return;
+    }
     this.showModal.set(false);
-    document.body.classList.remove('sea-modal-open');
+    const dialog = this.dialog()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
   }
 
   cleanUp() {
@@ -100,34 +124,22 @@ export class SessionExpirationAlert implements OnInit, OnChanges, OnDestroy {
   }
   reload() {
     this.close();
-    location.reload();
+    this.document.defaultView?.location.reload();
   }
 
   ngOnDestroy(): void {
-    this.el.nativeElement.remove();
+    this.close();
     this.cleanUp();
   }
 
-  handleTabKey(event: Event) {
-    const modal = document.querySelector('#session-expiration-alert');
-    if (modal) {
-      const btn1 = modal.querySelector<HTMLButtonElement>('button.btn-primary');
-      const btn2 = modal.querySelector<HTMLButtonElement>('button.btn-secondary');
-      if (document.activeElement === btn1) {
-        btn2?.focus();
-        event.preventDefault();
-      }
+  private focusDialog(): void {
+    if (!this.isBrowser) {
+      return;
     }
-  }
-  handleShiftTabKey(event: Event) {
-    const modal = document.querySelector('#session-expiration-alert');
-    if (modal) {
-      const btn1 = modal.querySelector<HTMLButtonElement>('button.btn-primary');
-      const btn2 = modal.querySelector<HTMLButtonElement>('button.btn-secondary');
-      if (document.activeElement === btn2) {
-        btn1?.focus();
-        event.preventDefault();
+    afterNextRender(() => {
+      if (this.showModal()) {
+        this.dialog()?.nativeElement.querySelector<HTMLElement>('button')?.focus();
       }
-    }
+    }, { injector: this.injector });
   }
 }

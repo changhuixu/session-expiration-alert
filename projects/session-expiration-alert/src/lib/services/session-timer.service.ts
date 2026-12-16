@@ -1,14 +1,15 @@
-import { inject, Injectable } from '@angular/core';
-import { interval, Observable, shareReplay, Subject, Subscription } from 'rxjs';
+import { isPlatformBrowser } from '@angular/common';
+import { inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { interval, ReplaySubject, Subscription } from 'rxjs';
 import { ConfigToken } from './session-expiration-config';
 
 @Injectable({ providedIn: 'root' })
 export class SessionTimerService {
   private readonly config = inject(ConfigToken);
-  private readonly _timeoutSeconds = this.config.totalMinutes * 60;
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly _timeoutSeconds = this.getTimeoutSeconds();
   private timerSubscription?: Subscription;
-  private timer: Observable<number> = interval(1000);
-  private _remainSeconds = new Subject<number>();
+  private readonly _remainSeconds = new ReplaySubject<number>(1);
   /**
    * Observable to get session remaining time (in seconds).
    *
@@ -16,15 +17,22 @@ export class SessionTimerService {
    *
    * @memberof SessionTimerService
    */
-  remainSeconds$ = this._remainSeconds.asObservable().pipe(shareReplay(1));
+  readonly remainSeconds$ = this._remainSeconds.asObservable();
 
   startTimer() {
     this.stopTimer();
-    this.timerSubscription = this.timer.subscribe((n) => {
-      if (n <= this._timeoutSeconds) {
-        this._remainSeconds.next(this._timeoutSeconds - n);
+    if (!this.isBrowser) {
+      return;
+    }
+
+    this.timerSubscription = interval(1000).subscribe((n) => {
+      const remaining = this._timeoutSeconds - n;
+      if (remaining === 0) {
+        this.stopTimer();
       }
+      this._remainSeconds.next(remaining);
     });
+    this._remainSeconds.next(this._timeoutSeconds);
   }
 
   stopTimer() {
@@ -33,5 +41,13 @@ export class SessionTimerService {
 
   resetTimer() {
     this.startTimer();
+  }
+
+  private getTimeoutSeconds(): number {
+    const seconds = this.config.totalMinutes * 60;
+    if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isSafeInteger(Math.ceil(seconds))) {
+      throw new RangeError('Session expiration totalMinutes must be a positive finite duration.');
+    }
+    return Math.ceil(seconds);
   }
 }

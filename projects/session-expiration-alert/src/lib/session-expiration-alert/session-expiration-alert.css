@@ -4,36 +4,38 @@
 }
 
 .sea-modal {
-  /* modal container fixed across whole screen */
   position: fixed;
   top: 0;
   right: 0;
-  bottom: 0;
+  bottom: auto;
   left: 0;
-
-  /* z-index must be higher than .sea-modal-background */
-  z-index: 2050;
-
-  /* enables scrolling for tall modals */
+  width: calc(100% - 1rem);
+  max-width: 500px;
+  max-height: calc(100% - 1rem);
+  margin: 0.5rem auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
   overflow: auto;
+}
+
+.sea-modal::backdrop {
+  background-color: rgb(0 0 0 / 75%);
 }
 
 .sea-modal .sea-modal-content {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  pointer-events: auto;
   background-color: #fff;
   background-clip: padding-box;
   border: 1px solid #0003;
   outline: 0;
   position: relative;
-  width: auto;
-  margin: 0.5rem;
 }
 @media (min-width: 576px) {
-  .sea-modal .sea-modal-content {
-    max-width: 500px;
+  .sea-modal {
+    max-height: calc(100% - 3.5rem);
     margin: 1.75rem auto;
   }
 }
@@ -66,24 +68,4 @@
 }
 .sea-modal .sea-modal-content .sea-modal-footer > * {
   margin: 0.25rem;
-}
-.sea-modal-background {
-  /* modal background fixed across whole screen */
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-
-  /* semi-transparent black  */
-  background-color: #000;
-  opacity: 0.75;
-
-  /* z-index must be below .sea-modal and above everything else  */
-  z-index: 2000;
-}
-
-body.sea-modal-open {
-  /* body overflow is hidden to hide main scrollbar when modal window is open */
-  overflow: hidden;
 }

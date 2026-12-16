@@ -1,15 +1,14 @@
-<div
+<dialog
+  #dialog
   class="sea-modal"
   id="session-expiration-alert"
-  role="dialog"
-  tabindex="-1"
   aria-modal="true"
-  aria-label="session-expiration-alert"
-  [hidden]="!showModal()"
+  aria-labelledby="sea-modal-title"
+  (cancel)="$event.preventDefault()"
 >
   @if(expired()) {
   <div role="document" class="sea-modal-content" id="expired">
-    <div class="sea-modal-header">Session expired</div>
+    <div class="sea-modal-header" id="sea-modal-title">Session expired</div>
     <div class="sea-modal-body">
       <p>
         The current page is idle due to lack of activity. You can try to reload
@@ -27,7 +26,7 @@
   </div>
   } @else {
   <div role="document" class="sea-modal-content" id="expiring">
-    <div class="sea-modal-header">Session is about to expire</div>
+    <div class="sea-modal-header" id="sea-modal-title">Session is about to expire</div>
     <div class="sea-modal-body">
       <p>
         Your session will expire in
@@ -44,6 +43,4 @@
     </div>
   </div>
   }
-</div>
-
-<div class="sea-modal-background" [hidden]="!showModal()"></div>
+</dialog>
